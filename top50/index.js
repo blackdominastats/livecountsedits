@@ -1339,7 +1339,7 @@ setTimeout(function () {
                                 document.getElementById("card_" + slowest).querySelector(".name").innerText = "" + data.slowestIcon + " " + data.data[i].name
                             }
                         }
-                        applyFire(currentCard, i, true);
+                        // Fire icons are updated only by the independent fire timer.
                         if (data.boxBGLength !== '0' && !currentCard.classList.contains('glowing')) {
                             if (getDisplayedCount(data.data[i].count) > getDisplayedCount(data.data[i].lastCount)) {
                                 currentCard.style.backgroundColor = `${data.boxBGGain}`;
