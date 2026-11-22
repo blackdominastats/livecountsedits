@@ -278,6 +278,7 @@ let example_data = {
 };
 let updateInterval;
 let apiInterval;
+let countUpdateTimeouts = [];
 
 initLoad()
 async function initLoad(redo, previousTheme) {
@@ -1064,6 +1065,11 @@ function scheduleFireUpdate(initial = false) {
 }
 
 function update(doGains = true) {
+    // Cancel any callbacks left from the previous cycle so random card updates
+    // cannot pile up and then appear to refresh together.
+    countUpdateTimeouts.forEach(timeout => clearTimeout(timeout));
+    countUpdateTimeouts = [];
+
     let intervalNumber = data.intervalCount;
     if (data.debugMode) console.time(`Update #${intervalNumber + 1} took`)
     if (data) {
@@ -1157,18 +1163,32 @@ function update(doGains = true) {
                 }
             }
         }
+        const interval = Math.max(1, Number(data.updateInterval) || 1);
+        // Give each card its own randomized slot across the update interval.
+        // This avoids random collisions that can make many cards refresh together.
+        const randomUpdateDelays = [];
+        if (data.randomCountUpdateTime) {
+            const slots = Array.from({ length: data.max }, (_, index) => index);
+            for (let slot = slots.length - 1; slot > 0; slot--) {
+                const swapIndex = Math.floor(Math.random() * (slot + 1));
+                [slots[slot], slots[swapIndex]] = [slots[swapIndex], slots[slot]];
+            }
+            for (let i = 0; i < data.max; i++) {
+                randomUpdateDelays[i] = ((slots[i] + Math.random()) / Math.max(1, data.max)) * interval;
+            }
+        }
+
         for (let i = 0; i < data.max; i++) {
             glowingCards = [];
             let extraTimeTillUpdate = 0;
-            const interval = data.updateInterval;
             if (data.randomCountUpdateTime) {
-                extraTimeTillUpdate = random(0, interval);
+                extraTimeTillUpdate = randomUpdateDelays[i];
             }
             if (data.waterFallCountUpdateTime) {
                 extraTimeTillUpdate = i * 100;
             }
 
-setTimeout(function () {
+countUpdateTimeouts.push(setTimeout(function () {
                 num = formatRank(i + 1);
                 const currentCard = document.getElementsByClassName("card")[i];
                 if (currentCard) {
@@ -1384,7 +1404,7 @@ setTimeout(function () {
                         currentCard.classList.remove("glowing");
                     }
                 }
-            }, extraTimeTillUpdate);
+            }, extraTimeTillUpdate));
         }
 
         if (data.animatedCards.enabled) {
