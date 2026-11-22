@@ -1052,6 +1052,9 @@ function scheduleFireUpdate(initial = false) {
         if (!data.pause && data.fireIcons.enabled) {
             try {
                 calculateFires();
+                // Apply the recalculated fire states to every Top 50 card immediately.
+                // Fire updates must not wait for each card's next staggered count update.
+                updateFires();
             } catch (err) {
                 console.error('Fire icon update failed:', err);
             }
