@@ -150,7 +150,18 @@ function afterDrawingMenu2() {
     })
 }
 
+// Expose the exact underlying count for bookmarklets and external scripts.
+window.socialcount = function (count) {
+    const exactCount = Number(count);
+    if (Number.isFinite(exactCount)) {
+        window.__socialcount = exactCount;
+    }
+};
+
 function updateCounters2(doGains = true) {
+    const exactCount = Number(data.data[0].count);
+    window.socialcount(exactCount);
+
     const count = data.data[0].getDisplayedCount();
     document.getElementById('counter').innerText = count;
     updateChart(count);
